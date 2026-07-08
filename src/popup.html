@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auto Page Turner</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      width: 320px;
+      padding: 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      color: #1f2937;
+      background: #f9fafb;
+    }
+
+    h2 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: #111827;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      font-weight: 500;
+    }
+
+    .status-bar.on {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .status-bar.off {
+      background: #f3f4f6;
+      color: #6b7280;
+    }
+
+    .speed-control {
+      margin-bottom: 16px;
+    }
+
+    .speed-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: #6b7280;
+    }
+
+    .speed-value {
+      font-weight: 600;
+      color: #1a73e8;
+      font-size: 14px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #1a73e8;
+    }
+
+    .speed-presets {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .preset-btn {
+      flex: 1;
+      padding: 5px 0;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      background: #fff;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .preset-btn:hover {
+      border-color: #1a73e8;
+      color: #1a73e8;
+    }
+
+    .preset-btn.active {
+      background: #1a73e8;
+      border-color: #1a73e8;
+      color: #fff;
+    }
+
+    .container-select {
+      margin-bottom: 12px;
+    }
+
+    .container-label {
+      font-size: 12px;
+      color: #6b7280;
+      margin-bottom: 6px;
+    }
+
+    .container-select select {
+      width: 100%;
+      padding: 7px 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      background: #fff;
+      font-size: 12px;
+      color: #1f2937;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .container-select select:focus {
+      border-color: #1a73e8;
+    }
+
+    .toggle-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      color: #fff;
+    }
+
+    .toggle-btn.start {
+      background: #1a73e8;
+    }
+
+    .toggle-btn.start:hover {
+      background: #1557b0;
+    }
+
+    .toggle-btn.stop {
+      background: #dc2626;
+    }
+
+    .toggle-btn.stop:hover {
+      background: #b91c1c;
+    }
+
+    .progress-section {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid #e5e7eb;
+    }
+
+    .progress-bar {
+      height: 4px;
+      background: #e5e7eb;
+      border-radius: 2px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: #1a73e8;
+      transition: width 0.2s;
+    }
+
+    .progress-text {
+      font-size: 11px;
+      color: #9ca3af;
+    }
+
+    .shortcuts {
+      margin-top: 16px;
+      padding: 10px;
+      background: #f3f4f6;
+      border-radius: 4px;
+      font-size: 11px;
+      color: #6b7280;
+      line-height: 1.6;
+    }
+
+    .shortcuts strong {
+      color: #374151;
+    }
+
+    .error-box {
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      border-radius: 6px;
+      background: #fee2e2;
+      color: #dc2626;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .error-box.hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <h2>⚡ 自动翻页</h2>
+
+  <div class="status-bar off" id="statusBar">
+    <span id="statusText">已停止</span>
+    <span id="speedBadge" style="opacity: 0.5"></span>
+  </div>
+
+  <div id="errorBox" class="error-box" style="display:none">
+    无法连接到页面，请刷新当前页面后重试
+  </div>
+
+  <div class="speed-control">
+    <div class="speed-label">
+      <span>滚动速度</span>
+      <span class="speed-value"><span id="speedDisplay">3</span>x</span>
+    </div>
+    <input type="range" id="speedSlider" min="0.1" max="5" step="0.1" value="3">
+    <div class="speed-presets">
+      <button class="preset-btn" data-speed="0.3">超慢</button>
+      <button class="preset-btn" data-speed="0.5">很慢</button>
+      <button class="preset-btn active" data-speed="3">正常</button>
+      <button class="preset-btn" data-speed="6">快速</button>
+      <button class="preset-btn" data-speed="10">极速</button>
+    </div>
+  </div>
+
+  <div class="container-select">
+    <div class="container-label">滚动区域</div>
+    <select id="containerSelect">
+      <option value="0">自动检测中...</option>
+    </select>
+  </div>
+
+  <button class="toggle-btn start" id="toggleBtn">开始翻页</button>
+
+  <div class="progress-section">
+    <div class="progress-text">
+      当前进度：<span id="progressPercent">0</span>%
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+    </div>
+  </div>
+
+  <div class="shortcuts">
+    <strong>快捷键：</strong>按 <kbd>F11</kbd> 快速开始/停止
+    <br>右下角会出现蓝色翻页指示器，点击可快速切换
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
